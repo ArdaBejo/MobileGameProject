@@ -6,6 +6,7 @@ using UnityEngine.UI;
 public sealed class BuildStamp : MonoBehaviour
 {
     TMP_Text label;
+    BuildInfo buildInfo;
     string feedbackUrl;
     static readonly Vector2 Center = new(0.5f, 0.5f);
 
@@ -31,6 +32,7 @@ public sealed class BuildStamp : MonoBehaviour
         panel.label = GreyboxUI.Label(backdrop, "BuildLabel", "", Center,
             new Vector2(0, 40), new Vector2(640, 270), 23);
         panel.label.richText = false;
+        panel.buildInfo = Resources.Load<BuildInfo>(nameof(BuildInfo));
         GreyboxUI.Button(backdrop, "Copy build ID", Center, new Vector2(0, -137),
             () => GUIUtility.systemCopyBuffer = Id, 23);
         GreyboxUI.Button(backdrop, "Back", Center, new Vector2(0, -313), panel.Close, 24);
@@ -47,8 +49,11 @@ public sealed class BuildStamp : MonoBehaviour
     public void Open()
     {
         if (SceneLoader.Instance != null && SceneLoader.Instance.IsLoading) return;
+        string source = string.IsNullOrEmpty(buildInfo?.BuildDate) || string.IsNullOrEmpty(buildInfo?.GitHash)
+            ? "Build source unavailable"
+            : $"Build {buildInfo.BuildDate} · {buildInfo.GitHash}";
         label.text = FormattableString.Invariant(
-            $"v{Application.version} ({Id})\n{SystemInfo.deviceModel}\n{SystemInfo.operatingSystem}\n{SystemInfo.systemMemorySize} MB RAM\n{Screen.width}×{Screen.height} @ {Screen.currentResolution.refreshRateRatio.value:0.#} Hz\n\nFeedback: {(feedbackUrl.Length > 0 ? feedbackUrl : "Not available for this build")}");
+            $"v{Application.version} ({Id})\n{source}\n{SystemInfo.deviceModel}\n{SystemInfo.operatingSystem}\nUnity {Application.unityVersion}\n{SystemInfo.systemMemorySize} MB RAM · {Screen.width}×{Screen.height} @ {Screen.currentResolution.refreshRateRatio.value:0.#} Hz");
         gameObject.SetActive(true);
         Debug.Log($"build={Application.version}/{Id}");
     }

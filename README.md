@@ -5,11 +5,26 @@
 **Project option:** 1 – Arena-Survivor Roguelite  
 **Current CA1 release:** 0.3.0
 
-**Current Unity project version:** 0.9.1 (versionCode 7). The CA1 device evidence below remains specific to 0.3.0; it does not verify the current project version.
+**Current Unity project version:** 1.0.0 (versionCode 8). The CA1 device evidence below remains specific to 0.3.0; it does not verify the current project version.
 
 The current enabled build scenes are `Boot`, `Menu`, `Game`, and `Result`, in that order. `Boot` loads `Menu` on startup. The earlier `MainMenu` and `Sample Scene` names below describe the CA1 release history.
 
 Current combat uses 100 player HP, wave-scaled enemy health and three weapons with percentage Damage Up. See [balance values](docs/CA3/qa/combat-balance.md) and [pause/timer audit](docs/CA3/qa/awaitable-audit.md). The Week 5 sections below describe the original greybox, before the art and balance passes.
+
+## CA3 · Week 11 QA
+
+The latest signed APK is **0.9.1 (versionCode 7, build efb9acb7)**. On the Pixel 8 Android emulator, the clean Wave 3 Perfetto capture recorded **21.08 ms mean** and **38.71 ms p99** app submission intervals. Five of six Week 11 resume scenarios have emulator evidence. The real incoming-call scenario is open.
+
+| Evidence | Document |
+| --- | --- |
+| Lab A captures and resume checks | [Evidence index](docs/CA3/qa/w11/README.md) |
+| Lab B resilience and regression coverage | [Test plan](docs/QA/test-plan.md) |
+| Frame-time baseline and retest procedure | [Performance](docs/QA/performance.md) |
+| Ranked issues and fix status | [Bugs](docs/QA/bugs.md) |
+| Pack 3 response status | [Survey](docs/QA/survey.md) |
+| Release permissions and data handling | [Privacy statement](docs/privacy-statement.md) |
+
+Lab B adds an Android Development sampler that logs `[FT]` for active gameplay and avoids reformatting the performance mode label when its displayed values are unchanged. Matched Android before/after runs and the Pack 3 survey export remain open. The signed APK identified above predates these source changes.
 
 ## Week 5 Lab B — Part A greybox
 
@@ -108,6 +123,8 @@ The repository should ignore signing files:
 ```
 
 ## Build instructions
+
+For Week 12 Lab A, follow the [signed release checklist](docs/QA/release-checklist.md). Use **Tools → Distribution → Build Final Signed APK** to stamp the About screen and build `Builds/Final/NoStarsRemain-1.0.0-arm64.apk`. The instructions below describe the previous signed 0.9.1 build.
 
 1. Clone the repository and open the project in Unity 6.6 (`6000.6.0f1`) with Android Build Support.
 2. In **File → Build Profiles**, select and activate **Release Android**.
