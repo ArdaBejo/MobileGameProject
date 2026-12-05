@@ -1,29 +1,60 @@
 using System;
 using UnityEngine;
 
-// Logs average and 99th percentile frame time every 600 frames.
 public class FrameTimeSampler : MonoBehaviour
 {
-    const int N = 600;                 // 10 s at 60 fps
-    readonly float[] _ms = new float[N];
-    readonly float[] _sorted = new float[N];
-    int _i;
+    const float WindowSeconds = 10f;
+    readonly float[] samples = new float[4096];
+    int count;
+    float elapsed;
+    int wave;
 
-    void Update()
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void Install()
     {
-        _ms[_i++] = Time.unscaledDeltaTime * 1000f;
-        if (_i < N) return;
+        if (!Debug.isDebugBuild) return;
+        var host = new GameObject(nameof(FrameTimeSampler));
+        DontDestroyOnLoad(host);
+        host.AddComponent<FrameTimeSampler>();
+    }
 
-        _i = 0;
-        Array.Copy(_ms, _sorted, N);
-        Array.Sort(_sorted);
+    void LateUpdate()
+    {
+        var lane = GreyboxLane.Instance;
+        if (lane == null || !lane.Playing || !Application.isFocused)
+        {
+            wave = 0;
+            ResetWindow();
+            return;
+        }
 
-        float sum = 0f;
-        for (int k = 0; k < N; k++)
-            sum += _sorted[k];
+        // Drop the interval that crosses a scene, wave or pause boundary.
+        if (wave != lane.Wave)
+        {
+            wave = lane.Wave;
+            ResetWindow();
+            return;
+        }
 
-        float p99 = _sorted[Mathf.FloorToInt(0.99f * (N - 1))];
+        float delta = Time.unscaledDeltaTime;
+        if (delta <= 0) return;
+        samples[count++] = delta * 1000f;
+        elapsed += delta;
+        if (elapsed < WindowSeconds && count < samples.Length) return;
 
-        Debug.Log($"[Baseline] avg {sum / N:F2} ms  p99 {p99:F2} ms");
+        Array.Sort(samples, 0, count);
+        float p99 = samples[Mathf.CeilToInt(0.99f * count) - 1];
+        Debug.Log(FormattableString.Invariant(
+            $"[FT] wave={wave} frames={count} seconds={elapsed:F2} avg={1000f * elapsed / count:F2} ms p99={p99:F2} ms"));
+        ResetWindow();
+    }
+
+    void OnApplicationPause(bool paused) => wave = 0;
+    void OnApplicationFocus(bool focused) => wave = 0;
+
+    void ResetWindow()
+    {
+        count = 0;
+        elapsed = 0;
     }
 }

@@ -12,6 +12,8 @@ public sealed class PerformanceOverlay : MonoBehaviour
     TMP_Text modeLabel;
     PerfMode sampledMode;
     bool sampledBatterySaver;
+    int displayedFrameRate;
+    float? displayedRenderScale;
     double previousTime;
     double windowSeconds;
     int frames;
@@ -43,7 +45,7 @@ public sealed class PerformanceOverlay : MonoBehaviour
         thermalPanel.gameObject.AddComponent<ThermalOverlay>().Bind(thermalLabel);
         sampledMode = PerformanceMode.Instance.Current;
         sampledBatterySaver = PerformanceMode.Instance.BatterySaver;
-        RefreshMode();
+        RefreshMode(modeChanged: true);
     }
 
     void Update()
@@ -59,7 +61,7 @@ public sealed class PerformanceOverlay : MonoBehaviour
             sampledBatterySaver = PerformanceMode.Instance.BatterySaver;
             ResetWindow();
             timing.text = LifecycleGuard.IsPaused ? "Resume to measure" : "Measuring...";
-            RefreshMode();
+            RefreshMode(modeChanged: true);
         }
 
         if (LifecycleGuard.IsPaused || (SceneLoader.Instance != null && SceneLoader.Instance.IsLoading))
@@ -86,14 +88,19 @@ public sealed class PerformanceOverlay : MonoBehaviour
         frames = 0;
     }
 
-    void RefreshMode()
+    void RefreshMode(bool modeChanged = false)
     {
         var asset = UniversalRenderPipeline.asset;
+        float? renderScale = asset != null ? asset.renderScale : null;
+        int frameRate = Application.targetFrameRate;
+        if (!modeChanged && frameRate == displayedFrameRate && renderScale == displayedRenderScale) return;
+
+        displayedFrameRate = frameRate;
+        displayedRenderScale = renderScale;
         string name = sampledBatterySaver ? "Battery Saver" :
             sampledMode == PerfMode.HighFps && PerformanceMode.HighFpsAvailable ? "High FPS" : DeviceTier.CurrentName;
-        string scale = asset != null
-            ? asset.renderScale.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : "n/a";
-        modeLabel.text = $"{name} | target {Application.targetFrameRate}\nRender scale: {scale}";
+        string scale = renderScale?.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) ?? "n/a";
+        modeLabel.text = $"{name} | target {frameRate}\nRender scale: {scale}";
     }
 
     void ResetWindow()
